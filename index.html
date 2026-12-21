@@ -128,6 +128,11 @@ td button{border:0;background:transparent;cursor:pointer;width:32px;height:32px;
 .setup .err{color:#c0392b;font-size:14px;min-height:20px;margin:6px 0}
 .link{background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;font-size:14px;padding:10px 0;min-height:44px}
 .push{margin-top:12px}
+.wk{font-size:13px}.wk th,.wk td{text-align:center;padding:6px 2px}.wk td:first-child,.wk th:first-child{text-align:left}
+.wk svg.h{width:26px;height:26px;display:block;margin:0 auto}.wk .nr{font-size:11px;color:var(--soft)}
+.cups{display:inline-flex;gap:2px}.cups i{width:6px;height:12px;border:1px solid var(--water);border-radius:2px;display:inline-block}.cups i.on{background:var(--water)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--soft);margin-top:8px;align-items:center}.legend svg{width:18px;height:18px;vertical-align:middle}
+.next{font-family:"Do Hyeon",sans-serif;font-size:24px;color:var(--br)}
 .sg{margin-top:10px}.sg .ct{font-weight:700;font-size:14px}.sg .ct small{font-weight:400;color:var(--soft)}
 .sbar{display:grid;grid-template-columns:48px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:13px;margin-top:6px}
 .sbar span:first-child{color:var(--soft)}.sbar i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--br)}
@@ -137,6 +142,7 @@ td button{border:0;background:transparent;cursor:pointer;width:32px;height:32px;
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <path id="hp" d="M9 30c-3-2-4-6-4-10V12a2 2 0 0 1 4 0v6V6a2 2 0 0 1 4 0v10V4a2 2 0 0 1 4 0v12V6a2 2 0 0 1 4 0v12l2-4a2 2 0 0 1 3.5 2L23 25c-1 3-3 5-6 5z"/>
+<clipPath id="lh"><rect x="0" y="0" width="16" height="32"/></clipPath>
 </defs></svg>
 
 <!-- 처음 설치 -->
@@ -183,6 +189,10 @@ td button{border:0;background:transparent;cursor:pointer;width:32px;height:32px;
 <button type="button" class="btn ghost" id="xbtn" style="margin-top:10px"></button>
 <div class="lab">오늘 속은 어때요?</div>
 <div class="seg" id="mood"><button type="button" data-m="좋음">좋음</button><button type="button" data-m="보통">보통</button><button type="button" data-m="불편">불편</button></div>
+<div class="lab">최근 7일 — 수업 전에 선생님과 같이 봐요</div>
+<div class="card"><table class="wk"><thead><tr><th></th><th>1끼</th><th>2끼</th><th>3끼</th><th>추가 끼니</th><th>밥</th><th>물</th></tr></thead><tbody id="wk"></tbody></table>
+<div class="legend"><span><svg viewBox="0 0 32 32"><use href="#hp" fill="var(--br)"/></svg> 1개</span><span><svg viewBox="0 0 32 32"><use href="#hp" fill="none" stroke="var(--br)" stroke-width="2"/><use href="#hp" fill="var(--br)" clip-path="url(#lh)"/></svg> ½개</span><span><svg viewBox="0 0 32 32"><use href="#hp" fill="none" stroke="var(--br)" stroke-width="2"/></svg> 없음</span></div></div>
+<div class="card" style="margin-top:10px"><div class="muted">다음 주 한 가지</div><div class="next" id="wkNext"></div></div>
 </section>
 
 <section class="pane" id="p-ex" aria-label="운동" hidden>
@@ -482,11 +492,35 @@ function show(t){
   $("hdFood").hidden=t!=="food";$("hdEx").hidden=t!=="ex";$("hdBody").hidden=t!=="body";
   draw();window.scrollTo(0,0);
 }
+/* 최근 7일 표 — 선생님 화면과 같은 규칙 (기준 숫자는 넣지 않는다) */
+const palmSvg=v=>v>=1?`<svg class="h" viewBox="0 0 32 32" aria-label="1개"><use href="#hp" fill="var(--br)"/></svg>`:v>=.5?`<svg class="h" viewBox="0 0 32 32" aria-label="반 개"><use href="#hp" fill="none" stroke="var(--br)" stroke-width="2"/><use href="#hp" fill="var(--br)" clip-path="url(#lh)"/></svg>`:`<svg class="h" viewBox="0 0 32 32" aria-label="없음"><use href="#hp" fill="none" stroke="var(--br)" stroke-width="2"/></svg>`;
+const addDay=(s,n)=>{const d=new Date(s+"T00:00:00");d.setDate(d.getDate()+n);return ymd(d)};
+function drawWeek(){
+  const today=ST.date,now=ST.now,WD=ST.wdays||[],WI=ST.witems||[];let rows="",rec=0;const empty=[0,0,0];
+  for(let i=6;i>=0;i--){
+    const d=addDay(today,-i);if(ST.start&&d<ST.start)continue;
+    const dy=WD.find(x=>x.d===d)||null,its=WI.filter(x=>x.d===d),isToday=d===today;
+    const label=`${md(d)} ${"일월화수목금토"[new Date(d+"T00:00:00").getDay()]}`;
+    const water=dy?dy.water:0,cups=`<span class="cups" aria-label="물 ${water}컵">${Array.from({length:8},(_,j)=>`<i class="${j<water?"on":""}"></i>`).join("")}</span>`;
+    if(!its.length){rows+=`<tr><td>${label}</td><td colspan="5" class="nr">${isToday?"아직 기록 전":"식사 기록 안 한 날"}</td><td>${cups}</td></tr>`;continue}
+    rec++;const D={T:dy?dy.T:null},st=starts(D),fist=its.reduce((a,b)=>a+ +b.g,0);let cells="";
+    for(let k=1;k<=3;k++){
+      if(k>st.length){cells+=`<td class="nr">${D.T==null?"":"—"}</td>`;continue}
+      const si=its.filter(x=>x.s===k),sp=si.reduce((a,b)=>a+ +b.p,0),locked=!isToday||now>=lockAt(D,k);
+      empty[k-1]+=1-Math.min(1,sp);
+      cells+=!si.length&&locked?`<td class="nr">기록 없음</td>`:`<td>${palmSvg(sp)}</td>`;
+    }
+    rows+=`<tr><td>${label}</td>${cells}<td>${its.some(x=>x.s===4)?"✓":""}</td><td class="nr">${fist===0?"없음":fist>4?"많음":""}</td><td>${cups}</td></tr>`;
+  }
+  $("wk").innerHTML=rows;
+  const mx=Math.max(...empty);
+  $("wkNext").textContent=!rec?"기록이 쌓이면 보여요":mx<=0?"지금처럼 유지":`${empty.indexOf(mx)+1}끼에 손바닥 1개`;
+}
 function draw(){
   if(!ST)return;
   const dt=new Date(ST.date+"T00:00:00");
   $("today").textContent=`${dt.getMonth()+1}월 ${dt.getDate()}일 (${wd[dt.getDay()]})`;
-  drawFood();drawEx();drawPush();if(tab==="body"){drawBody();drawStrength()}
+  drawFood();drawWeek();drawEx();drawPush();if(tab==="body"){drawBody();drawStrength()}
 }
 
 document.addEventListener("click",async e=>{

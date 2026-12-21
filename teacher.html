@@ -156,14 +156,14 @@ ul.rules{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--soft);line-
 <p class="err" id="lerr" role="alert"></p>
 <button type="button" class="btn" id="go">로그인</button>
 <button type="button" class="link" id="mode">처음이에요 — 가입하기</button>
-<p class="muted" style="margin:0">맨 처음 가입한 사람이 원장이 됩니다. 그 뒤 가입한 선생님은 원장이 승인해야 쓸 수 있어요.</p>
+<p class="muted" style="margin:0">맨 처음 가입한 사람이 슈퍼바이저가 됩니다. 그 뒤 가입한 트레이너는 슈퍼바이저가 승인해야 쓸 수 있어요. 트레이너는 담당 회원의 인바디·근력·기록만 넣습니다.</p>
 </div>
 </section>
 
 <!-- 승인 대기 -->
 <section class="wrap" id="v-wait" hidden>
-<h2>원장 승인을 기다리고 있어요</h2>
-<p class="muted">원장이 선생님 화면에서 승인하면 바로 쓸 수 있어요. 승인 뒤 새로고침해 주세요.</p>
+<h2>슈퍼바이저 승인을 기다리고 있어요</h2>
+<p class="muted">슈퍼바이저가 승인하면 바로 쓸 수 있어요. 승인 뒤 새로고침해 주세요.</p>
 </section>
 
 <!-- 회원 목록 -->
@@ -242,11 +242,12 @@ ul.rules{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--soft);line-
 <button type="button" class="btn ghost" id="ntAdd">기록 추가</button>
 <div id="ntList"></div>
 </div>
-<h2>리포트 <small class="muted" style="font-family:'Noto Sans KR',sans-serif">A4 두 쪽 · 앱 기록으로 자동</small></h2>
+<div id="repWrap"><h2>리포트 <small class="muted" style="font-family:'Noto Sans KR',sans-serif">A4 두 쪽 · 앱 기록으로 자동</small></h2>
 <div class="card" style="display:grid;gap:8px">
 <button type="button" class="btn" id="rOpen">리포트 열기 (인쇄 · PDF 저장)</button>
 <div id="rShare"></div>
 <p class="muted" style="margin:0">공유 링크를 받은 회원은 자기 리포트만 볼 수 있습니다. 진료 때 보여 줄지는 회원이 정합니다. 링크를 끊으면 바로 못 봅니다.</p>
+</div>
 </div>
 <div id="assign"></div>
 <h2>과정</h2>
@@ -311,7 +312,7 @@ async function start(){
   $("out").hidden=false;
   ME=await call("t_me");
   if(!ME.registered){needReg=true;view("login");$("nmWrap").hidden=false;$("go").textContent="이름 저장";$("mode").hidden=true;$("em").closest("label").hidden=true;$("pw").closest("label").hidden=true;$("lerr").textContent="이름을 넣어 주세요";return}
-  $("who").textContent=ME.name+(ME.owner?" · 원장":"")+" 선생님";
+  $("who").textContent=ME.name+(ME.owner?" · 슈퍼바이저":" 선생님");
   if(!ME.approved){view("wait");return}
   await list();
 }
@@ -328,7 +329,7 @@ async function list(){
     const p=await call("t_pending");
     $("pend").innerHTML=p.length?`<h2>승인 기다리는 선생님</h2>`+p.map(t=>`<div class="mrow" style="cursor:default"><div><b>${esc(t.name)}</b></div><div style="display:flex;gap:6px"><button type="button" class="btn" style="width:auto" data-ok="${t.id}">승인</button><button type="button" class="btn ghost" style="width:auto" data-no="${t.id}">거절</button></div></div>`).join(""):"";
   }
-  if(ME.owner){const ts=await call("t_teachers");$("tmgr").innerHTML=ts.length>1?`<h2>선생님</h2>`+ts.map(t=>`<div class="mrow" style="cursor:default"><div><b>${esc(t.name)}</b><span class="muted">${t.owner?"원장":t.admin?"관리자 — 모든 회원":"담당 회원만"}</span></div>${t.owner?"":`<button type="button" class="btn ghost" style="width:auto" data-adm="${t.id}" data-on="${t.admin?0:1}">${t.admin?"관리자 해제":"관리자로"}</button>`}</div>`).join(""):""}
+  if(ME.owner){const ts=await call("t_teachers");$("tmgr").innerHTML=ts.length>1?`<h2>선생님</h2>`+ts.map(t=>`<div class="mrow" style="cursor:default"><div><b>${esc(t.name)}</b><span class="muted">${t.owner?"슈퍼바이저":"트레이너 — 담당 회원만"}</span></div></div>`).join(""):""}
   const ms=await call("t_members");
   $("mlist").innerHTML=ms.length?ms.map(m=>{
     const w=weekOf(m),done=!!m.end,over=!done&&w>weeks(m.course);
@@ -351,6 +352,7 @@ async function open(id){
   const m=D.member,w=Math.max(1,Math.floor(dayDiff(m.start,D.today)/7)+1);
   $("oHead").textContent=`${m.name} 회원 · ${m.course}회 과정 ${w}주차`;
   $("oCode").innerHTML=!m.joined?`<div class="card" style="text-align:center;margin-bottom:10px"><div class="muted">회원 휴대폰에 앱을 설치하고 이 코드를 넣으세요 (24시간 유효)</div>${m.code?`<div class="codebox">${m.code}</div>`:`<p>코드 시간이 지났어요. 아래 "설치 코드 새로 받기"를 누르세요.</p>`}<div class="muted">주소 열기 → 홈 화면에 추가 → 아이콘으로 열기 → 코드 → 알림 허용</div></div>`:"";
+  $("repWrap").hidden=!ME.owner; // 리포트 산출은 슈퍼바이저 계정으로만
   // 7일 표
   const B=D.body.map(r=>({d:r.d,w:+r.w,m:+r.m,f:+r.f,pc:+r.pc}));
   const last=B[B.length-1];
@@ -393,7 +395,7 @@ async function open(id){
   // 공유 링크
   const link=m.share?new URL("report.html?s="+m.share,location.href).href:"";
   $("rShare").innerHTML=m.share?`<input readonly id="rLink" value="${link}" aria-label="공유 링크"><div class="row2"><button type="button" class="btn ghost" id="rCopy">링크 복사</button><button type="button" class="btn ghost" id="rOff">공유 끊기</button></div>`:`<button type="button" class="btn ghost" id="rOn">회원에게 보낼 공유 링크 만들기</button>`;
-  // 담당 선생님 (관리자만)
+  // 담당 선생님 (슈퍼바이저만)
   if(ME.admin){const ts=await call("t_teachers");$("assign").innerHTML=`<h2>담당 선생님</h2><div class="card"><select id="aSel" style="width:100%;font:inherit;padding:10px;border-radius:10px">${ts.map(t=>`<option value="${t.id}"${t.id===m.teacherId?" selected":""}>${esc(t.name)}</option>`).join("")}</select></div>`;$("aSel").onchange=async e=>{await call("t_member_assign",{p_id:m.id,p_uid:e.target.value});toast("담당을 바꿨어요")}}
   else $("assign").innerHTML="";
   // 근력
