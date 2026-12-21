@@ -293,7 +293,7 @@ function build(R,n){
     pbf:[L[0]?L[0].b.pc:0,L.length?L[L.length-1].b.pc:0],
     sx:S.map(x=>x.s+"회차"), chair:S.map(x=>x.chair??0), push:S.map(x=>x.push??0), row:S.map(x=>x.row??0),
     px, dayN, exDays, exMins,
-    ex:[...prog,["수업 외 혼자 한 운동 (앱 기록, 주 평균)",...self]],
+    ex:[...prog,["수업 외 혼자 한 운동 (앱 기록)",...self]],
     logDays, protein,
     meal:[["기록 없음 끼니가 있던 날 (먹었는지 확인 안 된 끼니)",...miss]],
     notes:R.notes.filter(t=>t.d<=cut).map(t=>`${wk(t.d)}주차: ${t.t}`),
