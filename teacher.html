@@ -378,7 +378,7 @@ async function open(id){
   $("oWeek").innerHTML=rows;
   $("oAvg").textContent=rec.length?fmtP(rec.reduce((a,b)=>a+b,0)/rec.length):"—";
   $("oStd").textContent=last?fmtP(STD(last.w)):"—";
-  $("oStdNote").textContent=last?`선생님만 보는 기준: 지금 체중 ${f1(last.w)}kg × 1.5g = ${Math.round(last.w*1.5)}g ÷ 손바닥 20g (최대 8개). 평균은 최근 7일 중 기록한 ${rec.length}일 기준, 추가 끼니·음료 포함`:"인바디 체중을 넣으면 기준이 계산돼요";
+  $("oStdNote").textContent=last?`기준: 지금 체중 ${f1(last.w)}kg × 1.5g = ${Math.round(last.w*1.5)}g ÷ 손바닥 20g (최대 8개). 평균은 최근 7일 중 기록한 ${rec.length}일 기준, 추가 끼니·음료 포함`:"인바디 체중을 넣으면 기준이 계산돼요";
   const mx=Math.max(...empty);
   $("oNext").textContent=!rec.length?"기록이 쌓이면 보여요":mx<=0?"지금처럼 유지":`${empty.indexOf(mx)+1}끼에 손바닥 1개`;
   $("bd").value=D.today;
