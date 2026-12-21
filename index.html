@@ -190,7 +190,7 @@ td button{border:0;background:transparent;cursor:pointer;width:32px;height:32px;
 <div class="lab">오늘 속은 어때요?</div>
 <div class="seg" id="mood"><button type="button" data-m="좋음">좋음</button><button type="button" data-m="보통">보통</button><button type="button" data-m="불편">불편</button></div>
 <div class="lab">최근 7일 — 수업 전에 선생님과 같이 봐요</div>
-<div class="card"><div class="muted" style="margin-bottom:6px">하루 평균 손바닥 <b id="wkAvg" style="color:var(--br);font-size:18px">—</b> · 기준 <b id="wkStd" style="color:var(--br);font-size:18px">—</b>개</div><table class="wk"><thead><tr><th></th><th>1끼</th><th>2끼</th><th>3끼</th><th>추가 끼니</th><th>밥</th><th>물</th></tr></thead><tbody id="wk"></tbody></table>
+<div class="card"><div style="margin-bottom:8px;font-size:15px">최근 7일 하루 평균 손바닥: <b id="wkAvg" style="color:var(--br);font-size:18px">—</b> / 권장: <b id="wkStd" style="color:var(--br);font-size:18px">—</b></div><table class="wk"><thead><tr><th></th><th>1끼</th><th>2끼</th><th>3끼</th><th>추가 끼니</th><th>밥</th><th>물</th></tr></thead><tbody id="wk"></tbody></table>
 <div class="legend"><span><svg viewBox="0 0 32 32"><use href="#hp" fill="var(--br)"/></svg> 1개</span><span><svg viewBox="0 0 32 32"><use href="#hp" fill="none" stroke="var(--br)" stroke-width="2"/><use href="#hp" fill="var(--br)" clip-path="url(#lh)"/></svg> ½개</span><span><svg viewBox="0 0 32 32"><use href="#hp" fill="none" stroke="var(--br)" stroke-width="2"/></svg> 없음</span></div></div>
 <div class="card" style="margin-top:10px"><div class="muted">다음 주 한 가지</div><div class="next" id="wkNext"></div></div>
 </section>
@@ -360,7 +360,7 @@ const goal=()=>{const b=ST.body||[];return b.length?STD(+b[b.length-1].w):3};
 function drawFood(){
   const D=ST.day,its=D.items,tot=its.reduce((a,b)=>a+ +b.p,0),G=goal(),n=Math.max(Math.ceil(G),Math.ceil(tot));
   $("palms").innerHTML=Array.from({length:n},(_,i)=>hand(i,Math.max(0,Math.min(1,tot-i)))).join("");
-  $("pn").textContent=fmtP(tot)+" / "+fmtP(G);$("pnl").innerHTML="오늘 손바닥<br>기준 "+fmtP(G)+"개";
+  $("pn").textContent=fmtP(tot)+" / "+fmtP(G);$("pnl").innerHTML="오늘 손바닥<br>권장 "+fmtP(G)+"개";
   $("drops").innerHTML=Array.from({length:8},(_,i)=>`<button type="button" class="drop${i<D.water?" on":""}" data-w="${i}" aria-label="물 ${i+1}컵"></button>`).join("");
   $("wn").textContent="오늘 물 "+D.water+" / 8컵";
   const now=nowM(),st=starts(D),cur=curSlot(D,now),pv=prevOpen(D,now);
@@ -516,7 +516,7 @@ function drawWeek(){
     rows+=`<tr><td>${label}</td>${cells}<td>${its.some(x=>x.s===4)?"✓":""}</td><td class="nr">${fist===0?"없음":fist>4?"많음":""}</td><td>${cups}</td></tr>`;
   }
   $("wk").innerHTML=rows;
-  $("wkAvg").textContent=rec?fmtP(sum/rec):"—";$("wkStd").textContent=fmtP(goal());
+  $("wkAvg").textContent=rec?fmtP(sum/rec)+"개":"아직 없음";$("wkStd").textContent=fmtP(goal())+"개";
   const mx=Math.max(...empty);
   $("wkNext").textContent=!rec?"기록이 쌓이면 보여요":mx<=0?"지금처럼 유지":`${empty.indexOf(mx)+1}끼에 손바닥 1개`;
 }
