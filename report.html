@@ -45,6 +45,7 @@ body{font-family:"Noto Sans KR","Malgun Gothic",sans-serif;color:#2b211c;-webkit
 /* 표 */
 table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:7px}
 th,td{border:1px solid #e3d8c8;height:25px;text-align:center}
+#t_ex td{padding:2px 6px;line-height:1.35}.nw{white-space:nowrap}
 .p2 .sh{margin:14px 0 7px}
 th{background:#f6f0e6;color:#9b5b3f;font-weight:800}
 th:first-child,td:first-child{text-align:left;padding-left:8px}
@@ -286,10 +287,10 @@ function build(R,n){
     // 강도: 혼자 한 운동만 말하기로 재는 3단계(12/21). 주 평균 분. 센터 수업 강도는 위 수업 내용 칸
     const im=k=>ES.filter(e=>e.i===k).reduce((a,e)=>a+e.m,0), none=ES.filter(e=>!e.i).reduce((a,e)=>a+e.m,0);
     const pw=v=>wkN?Math.round(v/wkN):0;
-    selfInt.push(!n||!ES.length?"기록 없음":["많이 숨차게","조금 숨차게","편하게"].filter(k=>im(k)).map(k=>`${k} ${pw(im(k))}분`).concat(none?[`강도 안 적음 ${pw(none)}분`]:[]).join(" · "));
+    selfInt.push(!n||!ES.length?"기록 없음":["많이 숨차게","조금 숨차게","편하게"].filter(k=>im(k)).map(k=>`<span class="nw">${k} ${pw(im(k))}분</span>`).concat(none?[`<span class="nw">강도 안 적음 ${pw(none)}분</span>`]:[]).join(" · "));
     // 종류: 4주 동안 한 운동, 분이 많은 순
     const by={};EB.forEach(e=>by[e.k]=(by[e.k]||0)+e.m);
-    kinds.push(Object.keys(by).length?Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,m])=>`${k} ${m}분`).join(" · "):"기록 없음");
+    kinds.push(Object.keys(by).length?Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,m])=>`<span class="nw">${k} ${m}분</span>`).join(" · "):"기록 없음");
   }
   const prog=(PROGRAM[M.course]||[["근력 운동"],["유산소"]]).map(r=>[r[0],...px.map((_,i)=>r[i+1]||"—")]);
   const wk=d=>Math.floor(diff(M.start,d)/7)+1;
