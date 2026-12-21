@@ -58,6 +58,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .seg button.on{background:var(--br);color:#fff;border-color:var(--br)}
 .seg4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .seg4 button:disabled{opacity:.45;cursor:default}
+#ints button{line-height:1.25;padding:6px 2px}#ints button small{display:block;font-size:11px;opacity:.8}
 details{background:var(--card);border:1.5px dashed var(--line);border-radius:14px;margin-top:14px}
 summary{padding:12px 14px;font-weight:700;font-size:14px;cursor:pointer;color:var(--br);min-height:44px}
 .det{padding:0 14px 14px;display:grid;gap:8px}
@@ -206,6 +207,8 @@ td button{border:0;background:transparent;cursor:pointer;width:32px;height:32px;
 <section class="pane" id="p-ex" aria-label="운동" hidden>
 <div class="lab">무슨 운동을 했나요?</div>
 <div class="grid" id="kinds"></div>
+<div id="intWrap" hidden><div class="lab">얼마나 힘들었나요? <span class="muted">하면서 말해 보면 알아요</span></div>
+<div class="seg" id="ints"></div></div>
 <div class="lab">얼마나 했나요? <span class="muted" id="kindHint">운동을 먼저 고르세요</span></div>
 <div class="seg seg4" id="mins"></div>
 <div class="lab">오늘 한 운동</div>
@@ -275,6 +278,8 @@ const P=[["닭가슴살","1팩",1],["돼지고기","손바닥만큼",1],["소고
 const C=[["밥 1공기",1],["밥 반 공기",.5],["빵 1조각",.5],["면 1그릇",1.5],["고구마·감자 1개",1],["떡 한 줌",1],["기타 탄수화물",1,"그 밖의 것"]];
 const K=["센터 수업","걷기","자전거","근력 운동","스트레칭","기타"];
 const M=[10,20,30,60];
+/* 강도 — 혼자 한 운동만, 말하기로 재는 3단계 (12/21 태윤). 센터 수업은 선생님이 정한 수업 단계가 강도 */
+const INT=[["편하게","말이 편해요"],["조금 숨차게","말은 돼요"],["많이 숨차게","말하기 힘들어요"]];
 
 /* 끼니 규칙 — 판정은 서버가 한다. 화면 표시용으로 같은 계산을 쓴다 */
 const IV=270,GR=45,DAYM=1440;
@@ -414,16 +419,20 @@ function drawFood(){
 }
 
 /* ── 운동 ── */
-let kind="";
+let kind="",inten="";
 $("kinds").innerHTML=K.map(k=>`<button type="button" class="blk" data-k="${k}"><b>${k}</b></button>`).join("");
+$("ints").innerHTML=INT.map(([k,h])=>`<button type="button" data-in="${k}">${k}<small>${h}</small></button>`).join("");
 $("mins").innerHTML=M.map(m=>`<button type="button" data-mi="${m}">${m}분</button>`).join("");
 function drawEx(){
   const TODAY=ST.date,base=new Date(TODAY+"T00:00:00");
   for(const b of $("kinds").children)b.classList.toggle("sel",b.dataset.k===kind);
-  for(const b of $("mins").children)b.disabled=!kind;
-  $("kindHint").textContent=kind?"누르면 바로 기록돼요":"운동을 먼저 고르세요";
+  const center=kind==="센터 수업",ready=kind&&(center||inten);
+  $("intWrap").hidden=!kind||center;
+  for(const b of $("ints").children)b.classList.toggle("on",b.dataset.in===inten);
+  for(const b of $("mins").children)b.disabled=!ready;
+  $("kindHint").textContent=!kind?"운동을 먼저 고르세요":ready?"누르면 바로 기록돼요":"얼마나 힘들었는지 먼저 고르세요";
   const td=ST.ex.filter(e=>e.d===TODAY);
-  $("exChips").innerHTML=td.length?td.map(e=>`<span class="chip">${esc(e.k)} · ${e.m}분<button type="button" data-xe="${e.id}" aria-label="${esc(e.k)} 지우기">×</button></span>`).join(""):'<span class="muted">아직 없어요</span>';
+  $("exChips").innerHTML=td.length?td.map(e=>`<span class="chip">${esc(e.k)}${e.i?" · "+esc(e.i):""} · ${e.m}분<button type="button" data-xe="${e.id}" aria-label="${esc(e.k)} 지우기">×</button></span>`).join(""):'<span class="muted">아직 없어요</span>';
   const mon=new Date(base);mon.setDate(base.getDate()-((base.getDay()+6)%7));
   let days=0,mins=0,html="";
   for(let i=0;i<7;i++){
@@ -444,7 +453,7 @@ function exWeekRows(EX,start,mon0,today){
     const a=addDay(mon0,-7*w),z=addDay(a,6);
     if(start&&z<start)break;
     const es=EX.filter(e=>e.d>=a&&e.d<=z),dset=new Set(es.map(e=>e.d)),mins=es.reduce((s,e)=>s+e.m,0);
-    const by={};es.forEach(e=>by[e.k]=(by[e.k]||0)+e.m);
+    const by={};es.forEach(e=>{const k=e.i?`${e.k}(${e.i})`:e.k;by[k]=(by[k]||0)+e.m});
     const ks=Object.keys(by).map(k=>`${esc(k)} ${by[k]}분`).join(" · ");
     rows+=`<tr><td>${w===0?"이번 주":md(a)+"~"+md(z)}</td><td class="n">${dset.size}일 · ${mins}분</td><td class="k">${ks||"기록 없음"}</td></tr>`;
     if(!start&&w>=3)break;
@@ -582,8 +591,9 @@ document.addEventListener("click",async e=>{
     return}
   if(t.dataset.w){const w=+t.dataset.w+1;await act("m_water",{p_n:D.water===w?w-1:w});return}
   if(t.dataset.m){await act("m_mood",{p_mood:D.mood===t.dataset.m?"":t.dataset.m});return}
-  if(t.dataset.k){kind=kind===t.dataset.k?"":t.dataset.k;drawEx();return}
-  if(t.dataset.mi&&kind){const k=kind;kind="";await act("m_ex_add",{p_kind:k,p_mins:+t.dataset.mi});return}
+  if(t.dataset.k){kind=kind===t.dataset.k?"":t.dataset.k;inten="";drawEx();return}
+  if(t.dataset.in){inten=inten===t.dataset.in?"":t.dataset.in;drawEx();return}
+  if(t.dataset.mi&&kind&&(kind==="센터 수업"||inten)){const k=kind,i=kind==="센터 수업"?null:inten;kind="";inten="";await act("m_ex_add",{p_kind:k,p_mins:+t.dataset.mi,p_inten:i});return}
   if(t.dataset.xe){await act("m_ex_del",{p_id:+t.dataset.xe});return}
   if(t.id==="pushBtn"){subscribe(false);return}
 });

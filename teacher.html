@@ -366,7 +366,7 @@ function exWeekRows(EX,start,mon0){
     const a=addDay(mon0,-7*w),z=addDay(a,6);
     if(start&&z<start)break;
     const es=EX.filter(e=>e.d>=a&&e.d<=z),dset=new Set(es.map(e=>e.d)),mins=es.reduce((s,e)=>s+e.m,0);
-    const by={};es.forEach(e=>by[e.k]=(by[e.k]||0)+e.m);
+    const by={};es.forEach(e=>{const k=e.i?`${e.k}(${e.i})`:e.k;by[k]=(by[k]||0)+e.m});
     const ks=Object.keys(by).map(k=>`${esc(k)} ${by[k]}분`).join(" · ");
     rows+=`<tr><td>${w===0?"이번 주":md(a)+"~"+md(z)}</td><td class="n">${dset.size}일 · ${mins}분</td><td class="k">${ks||"기록 없음"}</td></tr>`;
     if(!start&&w>=3)break;

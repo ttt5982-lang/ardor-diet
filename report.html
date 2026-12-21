@@ -109,7 +109,7 @@ th:first-child,td:first-child{text-align:left;padding-left:8px}
     <div class="pg"><span id="wk2"></span> · 2 / 2쪽</div>
   </div>
 
-  <div class="sh" style="margin-top:22px"><span class="n">4</span><h2>운동 기록</h2><small>회원이 앱에 그날그날 적은 운동 · 센터 수업 포함</small></div>
+  <div class="sh" style="margin-top:22px"><span class="n">4</span><h2>운동 기록</h2><small>회원이 앱에 그날그날 적은 운동 · 센터 수업 포함 · 빈도 · 시간 · 강도 · 종류</small></div>
   <div class="row" style="height:132px">
     <div class="card" id="c_att"><div class="ct">운동한 날<small>주 평균 · 하루에 여러 번 해도 1일</small></div></div>
     <div class="card" id="c_car"><div class="ct">운동 시간<small>주 평균 · 모든 운동 합</small></div></div>
@@ -258,7 +258,7 @@ function build(R,n){
   const L=S.map(x=>({x,b:near(x.d)})).filter(r=>r.b);
   const until=d=>d<=cut&&d<R.today;                // 끝난 날만 센다
   const nb=Math.max(1,Math.ceil((diff(M.start,cut)+1)/28));
-  const px=[],dayN=[],logDays=[],protein=[],miss=[],self=[],exDays=[],exMins=[];
+  const px=[],dayN=[],logDays=[],protein=[],miss=[],self=[],exDays=[],exMins=[],selfInt=[],kinds=[];
   for(let i=0;i<nb;i++){
     const a=addD(M.start,28*i),z=addD(M.start,28*i+27);
     const inB=d=>d>=a&&d<=z&&until(d);
@@ -283,6 +283,13 @@ function build(R,n){
     exDays.push(perW(new Set(EB.map(e=>e.d)).size));
     exMins.push(wkN?Math.round(EB.reduce((a,e)=>a+e.m,0)/wkN):0);
     self.push(n?`주 ${perW(new Set(ES.map(e=>e.d)).size)}일 · ${Math.round(ES.reduce((a,e)=>a+e.m,0)/wkN)}분`:"—");
+    // 강도: 혼자 한 운동만 말하기로 재는 3단계(12/21). 주 평균 분. 센터 수업 강도는 위 수업 내용 칸
+    const im=k=>ES.filter(e=>e.i===k).reduce((a,e)=>a+e.m,0), none=ES.filter(e=>!e.i).reduce((a,e)=>a+e.m,0);
+    const pw=v=>wkN?Math.round(v/wkN):0;
+    selfInt.push(!n||!ES.length?"기록 없음":["많이 숨차게","조금 숨차게","편하게"].filter(k=>im(k)).map(k=>`${k} ${pw(im(k))}분`).concat(none?[`강도 안 적음 ${pw(none)}분`]:[]).join(" · "));
+    // 종류: 4주 동안 한 운동, 분이 많은 순
+    const by={};EB.forEach(e=>by[e.k]=(by[e.k]||0)+e.m);
+    kinds.push(Object.keys(by).length?Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,m])=>`${k} ${m}분`).join(" · "):"기록 없음");
   }
   const prog=(PROGRAM[M.course]||[["근력 운동"],["유산소"]]).map(r=>[r[0],...px.map((_,i)=>r[i+1]||"—")]);
   const wk=d=>Math.floor(diff(M.start,d)/7)+1;
@@ -293,7 +300,7 @@ function build(R,n){
     pbf:[L[0]?L[0].b.pc:0,L.length?L[L.length-1].b.pc:0],
     sx:S.map(x=>x.s+"회차"), chair:S.map(x=>x.chair??0), push:S.map(x=>x.push??0), row:S.map(x=>x.row??0),
     px, dayN, exDays, exMins,
-    ex:[...prog,["수업 외 혼자 한 운동 (앱 기록)",...self]],
+    ex:[...prog,["수업 외 혼자 한 운동 (앱 기록)",...self],["└ 혼자 한 운동 강도 (주 평균)",...selfInt],["운동 종류 (4주 합, 센터 수업 포함)",...kinds]],
     logDays, protein,
     meal:[["기록 없음 끼니가 있던 날 (먹었는지 확인 안 된 끼니)",...miss]],
     notes:R.notes.filter(t=>t.d<=cut).map(t=>`${wk(t.d)}주차: ${t.t}`),
