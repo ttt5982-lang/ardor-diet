@@ -360,7 +360,7 @@ const goal=()=>{const b=ST.body||[];return b.length?STD(+b[b.length-1].w):3};
 function drawFood(){
   const D=ST.day,its=D.items,tot=its.reduce((a,b)=>a+ +b.p,0),G=goal(),n=Math.max(Math.ceil(G),Math.ceil(tot));
   $("palms").innerHTML=Array.from({length:n},(_,i)=>hand(i,Math.max(0,Math.min(1,tot-i)))).join("");
-  $("pn").textContent=fmtP(tot)+" / "+fmtP(G);$("pnl").textContent="오늘 손바닥 · 기준 "+fmtP(G)+"개";
+  $("pn").textContent=fmtP(tot)+" / "+fmtP(G);$("pnl").innerHTML="오늘 손바닥<br>기준 "+fmtP(G)+"개";
   $("drops").innerHTML=Array.from({length:8},(_,i)=>`<button type="button" class="drop${i<D.water?" on":""}" data-w="${i}" aria-label="물 ${i+1}컵"></button>`).join("");
   $("wn").textContent="오늘 물 "+D.water+" / 8컵";
   const now=nowM(),st=starts(D),cur=curSlot(D,now),pv=prevOpen(D,now);
