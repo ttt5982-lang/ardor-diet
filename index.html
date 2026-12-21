@@ -143,6 +143,16 @@ td button{border:0;background:transparent;cursor:pointer;width:32px;height:32px;
 .wk .tm{display:block;font-size:11px;color:var(--soft);line-height:1.2}
 .nxm{margin-top:10px;background:rgba(255,255,255,.16);border-radius:10px;padding:7px 10px;font-size:15px}
 .nxm b{font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:20px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 46px;gap:3px;font-size:11px}
+.cal .h{text-align:center;color:var(--soft);font-size:11px;padding-bottom:2px}
+.cal .c{min-height:48px;border:0;border-radius:7px;background:light-dark(#f4eee6,#2a1f19);color:var(--soft);padding:3px 1px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;font:inherit;font-size:11px;line-height:1.15}
+.cal .c.out{background:none;opacity:.45}
+.cal .c.on{background:var(--br);color:#fff;cursor:pointer}
+.cal .c.td{box-shadow:inset 0 0 0 2px var(--br)}.cal .c.on.td{box-shadow:inset 0 0 0 2px #e1b35c}
+.cal .c.sel{box-shadow:0 0 0 2px #e1b35c}
+.cal .c .dn{font-size:10px;opacity:.85}.cal .c b{font-size:12.5px}.cal .c span{font-size:10.5px}
+.cal .w{align-self:center;text-align:center;font-size:11px;line-height:1.3;color:var(--br);font-weight:700}
+.cday{margin-top:8px;font-size:13.5px;line-height:1.5;min-height:20px}
 .exw{width:100%;border-collapse:collapse;font-size:14px}.exw th,.exw td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .exw th{font-size:12px;color:var(--soft);font-weight:500}.exw td.n{white-space:nowrap;font-weight:700;color:var(--br)}.exw .k{font-size:12px;color:var(--soft)}
 </style>
@@ -218,9 +228,9 @@ td button{border:0;background:transparent;cursor:pointer;width:32px;height:32px;
 <div class="week" id="week"></div>
 <p class="wsum" id="wsum"></p>
 </div>
-<h2>주별 기록</h2>
-<div class="card" style="padding:6px 10px"><table class="exw"><thead><tr><th>주</th><th>운동한 날 · 시간</th><th>한 운동</th></tr></thead><tbody id="exWeeks"></tbody></table></div>
-<p class="note">선생님도 같은 기록을 봐요. 리포트에는 주에 몇 번, 몇 분 했는지로 들어가요.</p>
+<h2>운동 달력</h2>
+<div class="card" style="padding:10px 8px"><div class="cal" id="exCal"></div><div class="cday" id="exDay"></div></div>
+<p class="note">선생님도 같은 달력을 봐요. 리포트에는 적은 횟수와 분이 그대로 들어가요.</p>
 </section>
 
 <section class="pane" id="p-body" aria-label="몸 변화" hidden>
@@ -419,7 +429,7 @@ function drawFood(){
 }
 
 /* ── 운동 ── */
-let kind="",inten="";
+let kind="",inten="",calSel="";
 $("kinds").innerHTML=K.map(k=>`<button type="button" class="blk" data-k="${k}"><b>${k}</b></button>`).join("");
 $("ints").innerHTML=INT.map(([k,h])=>`<button type="button" data-in="${k}">${k}<small>${h}</small></button>`).join("");
 $("mins").innerHTML=M.map(m=>`<button type="button" data-mi="${m}">${m}분</button>`).join("");
@@ -434,31 +444,44 @@ function drawEx(){
   const td=ST.ex.filter(e=>e.d===TODAY);
   $("exChips").innerHTML=td.length?td.map(e=>`<span class="chip">${esc(e.k)}${e.i?" · "+esc(e.i):""} · ${e.m}분<button type="button" data-xe="${e.id}" aria-label="${esc(e.k)} 지우기">×</button></span>`).join(""):'<span class="muted">아직 없어요</span>';
   const mon=new Date(base);mon.setDate(base.getDate()-((base.getDay()+6)%7));
-  let days=0,mins=0,html="";
+  let cnt=0,mins=0,html="";
   for(let i=0;i<7;i++){
     const d=new Date(mon);d.setDate(mon.getDate()+i);const k=ymd(d);
-    const m=ST.ex.filter(e=>e.d===k).reduce((a,e)=>a+e.m,0);
-    if(m){days++;mins+=m}
+    const es=ST.ex.filter(e=>e.d===k),m=es.reduce((a,e)=>a+e.m,0);
+    cnt+=es.length;mins+=m;
     html+=`<div class="${k===TODAY?"today":""}"><div class="d">${"월화수목금토일"[i]}</div><div class="o${m?" on":""}" aria-label="${"월화수목금토일"[i]}요일 ${m?m+"분":"없음"}"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="m">${m?m+"분":""}</div></div>`;
   }
   $("week").innerHTML=html;
-  $("wsum").innerHTML=`<b>${days}</b>일 · 모두 <b>${mins}</b>분`;
-  $("exHead").textContent=`${days}일 · ${mins}분`;
-  $("exWeeks").innerHTML=exWeekRows(ST.ex,ST.start,ymd(mon),TODAY);
+  $("wsum").innerHTML=`<b>${cnt}</b>회 · 모두 <b>${mins}</b>분`;
+  $("exHead").textContent=`${cnt}회 · ${mins}분`;
+  if(calSel&&!ST.ex.some(e=>e.d===calSel))calSel="";
+  $("exCal").innerHTML=exCal(ST.ex,ST.start,TODAY,calSel);
+  $("exDay").innerHTML=exDay(ST.ex,calSel);
 }
-/* 주별 운동 (월~일). 과정 시작 주부터 이번 주까지, 최근 주가 위. 선생님 화면과 같은 계산 */
-function exWeekRows(EX,start,mon0,today){
-  let rows="";
-  for(let w=0;w<60;w++){
-    const a=addDay(mon0,-7*w),z=addDay(a,6);
-    if(start&&z<start)break;
-    const es=EX.filter(e=>e.d>=a&&e.d<=z),dset=new Set(es.map(e=>e.d)),mins=es.reduce((s,e)=>s+e.m,0);
-    const by={};es.forEach(e=>{const k=e.i?`${e.k}(${e.i})`:e.k;by[k]=(by[k]||0)+e.m});
-    const ks=Object.keys(by).map(k=>`${esc(k)} ${by[k]}분`).join(" · ");
-    rows+=`<tr><td>${w===0?"이번 주":md(a)+"~"+md(z)}</td><td class="n">${dset.size}일 · ${mins}분</td><td class="k">${ks||"기록 없음"}</td></tr>`;
-    if(!start&&w>=3)break;
+
+/* 운동 달력 — 과정 시작 주부터 이번 주까지 (월~일). 칸 = 그날 적은 횟수와 분, 누르면 개별 기록. 회원 앱·선생님 화면 같은 코드 */
+function exCal(EX,start,today,sel){
+  const monOf=s=>addDay(s,-((new Date(s+"T00:00:00").getDay()+6)%7));
+  const last=monOf(today),first=start?monOf(start):addDay(last,-21);
+  let h=[..."월화수목금토일"].map(x=>`<div class="h">${x}</div>`).join("")+'<div class="h">주 합</div>';
+  for(let w=first;w<=last;w=addDay(w,7)){
+    let n=0,m=0;
+    for(let i=0;i<7;i++){
+      const d=addDay(w,i),es=EX.filter(e=>e.d===d),mm=es.reduce((s,e)=>s+e.m,0);n+=es.length;m+=mm;
+      const out=(start&&d<start)||d>today,[,M,D]=d.split("-");
+      const dn=(+D===1||d===start||(w===first&&i===0))?`${+M}/${+D}`:+D;
+      const cls="c"+(out?" out":"")+(es.length?" on":"")+(d===today?" td":"")+(d===sel?" sel":"");
+      h+=es.length?`<button type="button" class="${cls}" data-cd="${d}" aria-label="${md(d)} ${es.length}회 ${mm}분"><span class="dn">${dn}</span><b>${es.length}회</b><span>${mm}분</span></button>`
+                  :`<div class="${cls}"><span class="dn">${dn}</span></div>`;
+    }
+    h+=`<div class="w">${n}회<br>${m}분</div>`;
   }
-  return rows;
+  return h;
+}
+function exDay(EX,d){
+  if(!d)return '<span class="muted">색칠된 날을 누르면 그날 한 운동이 하나씩 보여요</span>';
+  const es=EX.filter(e=>e.d===d),wd="일월화수목금토"[new Date(d+"T00:00:00").getDay()];
+  return `<b>${md(d)} (${wd})</b> ${es.length}회 · ${es.reduce((s,e)=>s+e.m,0)}분<br>`+es.map((e,i)=>`${i+1}. ${esc(e.k)}${e.i?" · "+esc(e.i):""} · ${e.m}분`).join("<br>");
 }
 
 /* ── 몸 변화 (보기 전용) ── */
@@ -595,6 +618,7 @@ document.addEventListener("click",async e=>{
   if(t.dataset.in){inten=inten===t.dataset.in?"":t.dataset.in;drawEx();return}
   if(t.dataset.mi&&kind&&(kind==="센터 수업"||inten)){const k=kind,i=kind==="센터 수업"?null:inten;kind="";inten="";await act("m_ex_add",{p_kind:k,p_mins:+t.dataset.mi,p_inten:i});return}
   if(t.dataset.xe){await act("m_ex_del",{p_id:+t.dataset.xe});return}
+  if(t.dataset.cd){calSel=calSel===t.dataset.cd?"":t.dataset.cd;drawEx();return}
   if(t.id==="pushBtn"){subscribe(false);return}
 });
 let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(tab==="body"&&ST)drawBody()},150)});
