@@ -109,10 +109,10 @@ th:first-child,td:first-child{text-align:left;padding-left:8px}
     <div class="pg"><span id="wk2"></span> · 2 / 2쪽</div>
   </div>
 
-  <div class="sh" style="margin-top:22px"><span class="n">4</span><h2>운동 기록</h2></div>
+  <div class="sh" style="margin-top:22px"><span class="n">4</span><h2>운동 기록</h2><small>회원이 앱에 그날그날 적은 운동 · 센터 수업 포함</small></div>
   <div class="row" style="height:132px">
-    <div class="card" id="c_att"><div class="ct">수업 출석<small>예정 수업 대비</small></div></div>
-    <div class="card" id="c_car"><div class="ct">수업 중 유산소<small>회당 평균 시간</small></div></div>
+    <div class="card" id="c_att"><div class="ct">운동한 날<small>주 평균 · 하루에 여러 번 해도 1일</small></div></div>
+    <div class="card" id="c_car"><div class="ct">운동 시간<small>주 평균 · 모든 운동 합</small></div></div>
   </div>
   <table id="t_ex"></table>
 
@@ -129,7 +129,7 @@ th:first-child,td:first-child{text-align:left;padding-left:8px}
   <div class="sh"><span class="n">7</span><h2>의료진 확인란</h2><small>진료 때 적어 주시면 수업에 반영합니다</small></div>
   <div class="doc"><div>· 운동 강도나 종류에서 주의할 점:</div><div>· 식사에서 주의할 점:</div><div>· 다음 측정 때 더 보고 싶은 항목:</div></div>
 
-  <div class="ft">이 리포트는 운동 지도 과정에서 측정·기록한 내용이며 의학적 진단이나 판단이 아닙니다. 식사 관련 수치는 회원이 앱에 누른 기록을 바탕으로 한 추정값입니다. 회원 본인에게만 제공하며, 병원에 가져갈지는 회원이 정합니다.<br><span class="tel"></span></div>
+  <div class="ft">이 리포트는 운동 지도 과정에서 측정·기록한 내용이며 의학적 진단이나 판단이 아닙니다. 운동·식사 관련 수치는 회원이 앱에 누른 기록을 바탕으로 한 값이며, 식사는 추정값입니다. 회원 본인에게만 제공하며, 병원에 가져갈지는 회원이 정합니다.<br><span class="tel"></span></div>
 </section>
 
 </div>
@@ -211,10 +211,8 @@ bars("c_chair",D.chair,{k:"auto",c:shades,x:D.sx,bw:37,lab:v=>v+"회"});
 bars("c_push",D.push,{k:"auto",c:shades,x:D.sx,bw:37,lab:v=>v+"회"});
 bars("c_row",D.row,{k:"auto",c:shades,x:D.sx,bw:37,lab:v=>v+"회"});
 
-if(D.att)bars("c_att",D.att,{k:"auto",c:"#a5735a",x:D.px,bw:49,lab:(v,i)=>v+"/"+D.attMax[i]+"회"});
-else na("c_att");
-if(D.cardio)bars("c_car",D.cardio,{k:"auto",c:"#e1b35c",x:D.px,bw:49,lab:v=>"평균 "+v+"분"});
-else na("c_car");
+bars("c_att",D.exDays,{k:"auto",c:"#a5735a",x:D.px,bw:49,lab:v=>"주 "+v+"일"});
+bars("c_car",D.exMins,{k:"auto",c:"#e1b35c",x:D.px,bw:49,lab:v=>"주 "+v+"분"});
 table("t_ex",["수업 내용",...D.px],D.ex,[26,...D.px.map(()=>74/D.px.length)]);
 
 bars("c_log",D.logDays,{k:"auto",c:"#a5735a",x:D.px,bw:49,lab:(v,i)=>v+"/"+D.dayN[i]+"일"});
@@ -260,7 +258,7 @@ function build(R,n){
   const L=S.map(x=>({x,b:near(x.d)})).filter(r=>r.b);
   const until=d=>d<=cut&&d<R.today;                // 끝난 날만 센다
   const nb=Math.max(1,Math.ceil((diff(M.start,cut)+1)/28));
-  const px=[],dayN=[],logDays=[],protein=[],miss=[],self=[];
+  const px=[],dayN=[],logDays=[],protein=[],miss=[],self=[],exDays=[],exMins=[];
   for(let i=0;i<nb;i++){
     const a=addD(M.start,28*i),z=addD(M.start,28*i+27);
     const inB=d=>d>=a&&d<=z&&until(d);
@@ -279,8 +277,12 @@ function build(R,n){
     });
     logDays.push(ok);miss.push(ms+"일");
     protein.push(tot.length?Math.round(tot.reduce((a,b)=>a+b,0)/tot.length*20):0);
-    const ex=R.ex.filter(e=>inB(e.d)&&e.k!=="센터 수업").length;
-    self.push(n?`주 ${Math.round(ex/(n/7)*2)/2}회`:"—");
+    // 운동: 회원이 앱에 적은 기록 → 주 평균 운동한 날(하루 여러 번 = 1일)과 분 [12/21 태윤: 주 몇 회·얼마나]
+    const wkN=n/7,perW=v=>wkN?Math.round(v/wkN*2)/2:0;
+    const EB=R.ex.filter(e=>inB(e.d)),ES=EB.filter(e=>e.k!=="센터 수업");
+    exDays.push(perW(new Set(EB.map(e=>e.d)).size));
+    exMins.push(wkN?Math.round(EB.reduce((a,e)=>a+e.m,0)/wkN):0);
+    self.push(n?`주 ${perW(new Set(ES.map(e=>e.d)).size)}일 · ${Math.round(ES.reduce((a,e)=>a+e.m,0)/wkN)}분`:"—");
   }
   const prog=(PROGRAM[M.course]||[["근력 운동"],["유산소"]]).map(r=>[r[0],...px.map((_,i)=>r[i+1]||"—")]);
   const wk=d=>Math.floor(diff(M.start,d)/7)+1;
@@ -290,8 +292,8 @@ function build(R,n){
     x:L.map(r=>r.x.s+"회차"), weight:L.map(r=>r.b.w), fat:L.map(r=>r.b.f), muscle:L.map(r=>r.b.m),
     pbf:[L[0]?L[0].b.pc:0,L.length?L[L.length-1].b.pc:0],
     sx:S.map(x=>x.s+"회차"), chair:S.map(x=>x.chair??0), push:S.map(x=>x.push??0), row:S.map(x=>x.row??0),
-    px, dayN, att:null, attMax:null, cardio:null,
-    ex:[...prog,["수업 외 혼자 하는 운동",...self]],
+    px, dayN, exDays, exMins,
+    ex:[...prog,["수업 외 혼자 한 운동 (앱 기록, 주 평균)",...self]],
     logDays, protein,
     meal:[["기록 없음 끼니가 있던 날 (먹었는지 확인 안 된 끼니)",...miss]],
     notes:R.notes.filter(t=>t.d<=cut).map(t=>`${wk(t.d)}주차: ${t.t}`),

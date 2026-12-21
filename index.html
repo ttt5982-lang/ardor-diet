@@ -137,6 +137,13 @@ td button{border:0;background:transparent;cursor:pointer;width:32px;height:32px;
 .sbar{display:grid;grid-template-columns:48px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:13px;margin-top:6px}
 .sbar span:first-child{color:var(--soft)}.sbar i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--br)}
 .sbar b{text-align:right}
+/* 12/21 먹은 시각 · 다음 끼니 권장 시간 · 주별 운동 */
+.slot h3 .eat{font-weight:400;color:var(--ink);margin-left:6px}
+.wk .tm{display:block;font-size:11px;color:var(--soft);line-height:1.2}
+.nxm{margin-top:10px;background:rgba(255,255,255,.16);border-radius:10px;padding:7px 10px;font-size:15px}
+.nxm b{font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:20px}
+.exw{width:100%;border-collapse:collapse;font-size:14px}.exw th,.exw td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.exw th{font-size:12px;color:var(--soft);font-weight:500}.exw td.n{white-space:nowrap;font-weight:700;color:var(--br)}.exw .k{font-size:12px;color:var(--soft)}
 </style>
 </head>
 <body>
@@ -172,6 +179,7 @@ td button{border:0;background:transparent;cursor:pointer;width:32px;height:32px;
 <div class="meter"><div class="palms" id="palms"></div><div><div class="big" id="pn">0 / 3</div><small id="pnl">오늘 손바닥</small></div></div>
 <div class="drops" id="drops" aria-label="물 컵"></div>
 <small id="wn"></small>
+<div class="nxm" id="nxm" hidden></div>
 </div>
 <div id="hdEx" hidden><div class="big" style="margin-top:10px" id="exHead"></div><small>이번 주 운동</small></div>
 <div id="hdBody" hidden><div class="big" style="margin-top:10px" id="bdHead"></div><small id="bdSub"></small></div>
@@ -207,6 +215,9 @@ td button{border:0;background:transparent;cursor:pointer;width:32px;height:32px;
 <div class="week" id="week"></div>
 <p class="wsum" id="wsum"></p>
 </div>
+<h2>주별 기록</h2>
+<div class="card" style="padding:6px 10px"><table class="exw"><thead><tr><th>주</th><th>운동한 날 · 시간</th><th>한 운동</th></tr></thead><tbody id="exWeeks"></tbody></table></div>
+<p class="note">선생님도 같은 기록을 봐요. 리포트에는 주에 몇 번, 몇 분 했는지로 들어가요.</p>
 </section>
 
 <section class="pane" id="p-body" aria-label="몸 변화" hidden>
@@ -357,6 +368,17 @@ $("cg").innerHTML=C.map((c,i)=>`<button type="button" class="blk c" data-c="${i}
 /* 기준 손바닥 = 최근 인바디 체중 × 1.5g ÷ 20g, 반 개 올림, 최소 3 · 최대 8 (요청서 3-2). 인바디 전에는 3개 */
 const STD=w=>Math.max(3,Math.min(8,Math.ceil(w*1.5/20*2)/2));
 const goal=()=>{const b=ST.body||[];return b.length?STD(+b[b.length-1].w):3};
+/* 먹은 시각 = 그 끼니에 처음 누른 시각 (서버 기록 시각) */
+const firstT=its=>{const t=its.map(x=>x.t).filter(x=>x!=null);return t.length?Math.min(...t):null};
+const tmTag=its=>{const t=firstT(its);return t==null?"":`<span class="tm">${hm(t)}</span>`};
+const ateAt=its=>{const t=firstT(its);return t==null?"":`<span class="eat">${hm(t)}에 먹음</span>`};
+function nextMeal(D,now){
+  if(D.T==null)return null;
+  const st=starts(D);let L=0;
+  for(let k=1;k<=3;k++)if(D.items.some(i=>i.s===k))L=k;
+  for(let k=Math.max(2,L+1);k<=st.length;k++)if(now<lockAt(D,k))return {k,t:st[k-1]};
+  return null;
+}
 function drawFood(){
   const D=ST.day,its=D.items,tot=its.reduce((a,b)=>a+ +b.p,0),G=goal(),n=Math.max(Math.ceil(G),Math.ceil(tot));
   $("palms").innerHTML=Array.from({length:n},(_,i)=>hand(i,Math.max(0,Math.min(1,tot-i)))).join("");
@@ -373,13 +395,17 @@ function drawFood(){
   st.forEach((s0,i)=>{
     const k=i+1,items=list(k),open=slotOpen(D,k,now),wait=now<s0-GR&&k>1;
     const tgt=xMode?4:(backMode&&pv)?pv:cur;
-    const tm=wait?`${hm(s0)} 알림`:open?(k===tgt?"지금 적는 곳":k===pv?`${hm(lockAt(D,k))}까지`:""):"";
-    html+=`<div class="slot${wait?" wait":""}${k===tgt?" now":""}"><h3>${k}끼<small>${tm}</small></h3>`+
+    const tm=wait?`${hm(s0)} 권장 · 알림`:open?(k===tgt?"지금 적는 곳":k===pv?`${hm(lockAt(D,k))}까지`:""):"";
+    html+=`<div class="slot${wait?" wait":""}${k===tgt?" now":""}"><h3><span>${k}끼${ateAt(items)}</span><small>${tm}</small></h3>`+
       (wait?"":items.length?`<div class="chips">${items.map(it=>chip(it,open)).join("")}</div>`:`<div class="none">${open?"아직 없어요":"기록 없음"}</div>`)+`</div>`;
   });
   const xi=list(4);
-  if(xi.length||xMode)html+=`<div class="slot${xMode?" now":""}"><h3>추가 끼니<small>하루 한 번</small></h3>${xi.length?`<div class="chips">${xi.map(it=>chip(it,xMode)).join("")}</div>`:`<div class="none">위에서 블록을 누르세요</div>`}</div>`;
+  if(xi.length||xMode)html+=`<div class="slot${xMode?" now":""}"><h3><span>추가 끼니${ateAt(xi)}</span><small>하루 한 번</small></h3>${xi.length?`<div class="chips">${xi.map(it=>chip(it,xMode)).join("")}</div>`:`<div class="none">위에서 블록을 누르세요</div>`}</div>`;
   $("slots").innerHTML=html;
+  /* 다음 끼니 권장 시간 = 첫 끼 + 4시간 반 간격 (알림과 같은 시각) */
+  const nx=nextMeal(D,now);
+  $("nxm").hidden=!nx;
+  if(nx)$("nxm").innerHTML=now>=nx.t-GR?`지금 <b>${nx.k}끼</b> 먹을 시간 · 권장 <b>${hm(nx.t)}</b>`:`다음 <b>${nx.k}끼</b> 권장 시간 <b>${hm(nx.t)}</b>`;
   $("backWrap").innerHTML=pv&&!xMode?`<button type="button" class="btn ghost${backMode?" on":""}" id="backBtn" style="margin-top:10px">${backMode?`${pv}끼에 적는 중 · 끝내기`:`앞 끼니에 적기 (${lockAt(D,pv)-now}분 남음)`}</button>`:"";
   const xb=$("xbtn");xb.disabled=D.xDone;xb.classList.toggle("on",xMode);
   xb.textContent=D.xDone?"추가 끼니 · 오늘 적었어요":xMode?"추가 끼니 다 적었어요":"추가 끼니로 적기";
@@ -409,6 +435,21 @@ function drawEx(){
   $("week").innerHTML=html;
   $("wsum").innerHTML=`<b>${days}</b>일 · 모두 <b>${mins}</b>분`;
   $("exHead").textContent=`${days}일 · ${mins}분`;
+  $("exWeeks").innerHTML=exWeekRows(ST.ex,ST.start,ymd(mon),TODAY);
+}
+/* 주별 운동 (월~일). 과정 시작 주부터 이번 주까지, 최근 주가 위. 선생님 화면과 같은 계산 */
+function exWeekRows(EX,start,mon0,today){
+  let rows="";
+  for(let w=0;w<60;w++){
+    const a=addDay(mon0,-7*w),z=addDay(a,6);
+    if(start&&z<start)break;
+    const es=EX.filter(e=>e.d>=a&&e.d<=z),dset=new Set(es.map(e=>e.d)),mins=es.reduce((s,e)=>s+e.m,0);
+    const by={};es.forEach(e=>by[e.k]=(by[e.k]||0)+e.m);
+    const ks=Object.keys(by).map(k=>`${esc(k)} ${by[k]}분`).join(" · ");
+    rows+=`<tr><td>${w===0?"이번 주":md(a)+"~"+md(z)}</td><td class="n">${dset.size}일 · ${mins}분</td><td class="k">${ks||"기록 없음"}</td></tr>`;
+    if(!start&&w>=3)break;
+  }
+  return rows;
 }
 
 /* ── 몸 변화 (보기 전용) ── */
@@ -511,9 +552,9 @@ function drawWeek(){
       if(k>st.length){cells+=`<td class="nr">${D.T==null?"":"—"}</td>`;continue}
       const si=its.filter(x=>x.s===k),sp=si.reduce((a,b)=>a+ +b.p,0),locked=!isToday||now>=lockAt(D,k);
       empty[k-1]+=1-Math.min(1,sp);
-      cells+=!si.length&&locked?`<td class="nr">기록 없음</td>`:`<td>${palmSvg(sp)}</td>`;
+      cells+=!si.length&&locked?`<td class="nr">기록 없음</td>`:`<td>${palmSvg(sp)}${tmTag(si)}</td>`;
     }
-    rows+=`<tr><td>${label}</td>${cells}<td>${its.some(x=>x.s===4)?"✓":""}</td><td class="nr">${fist===0?"없음":fist>4?"많음":""}</td><td>${cups}</td></tr>`;
+    rows+=`<tr><td>${label}</td>${cells}<td>${its.some(x=>x.s===4)?"✓"+tmTag(its.filter(x=>x.s===4)):""}</td><td class="nr">${fist===0?"없음":fist>4?"많음":""}</td><td>${cups}</td></tr>`;
   }
   $("wk").innerHTML=rows;
   $("wkAvg").textContent=rec?fmtP(sum/rec)+"개":"아직 없음";$("wkStd").textContent=fmtP(goal())+"개";
