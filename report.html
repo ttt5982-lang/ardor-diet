@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>아르더짐 리포트 — 체성분·근력 / 운동·식사 기록</title>
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#e9e4dd}
+body{font-family:"Noto Sans KR","Malgun Gothic",sans-serif;color:#2b211c;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:794px;height:1123px;margin:16px auto;background:#fff;position:relative;padding:0 46px;overflow:hidden}
+@media print{html,body{background:#fff}.page{margin:0;page-break-after:always}.bar{display:none!important}}
+.bar{max-width:794px;margin:16px auto 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.bar select,.bar button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid #cdbfae;background:#fff;cursor:pointer;min-height:40px}
+.bar button.pri{background:#9b5b3f;color:#fff;border-color:#9b5b3f;font-weight:700}
+.msg{max-width:794px;margin:40px auto;font-size:16px;text-align:center}
+.na{position:absolute;left:0;right:0;top:46px;text-align:center;font-size:11px;color:#8a817a}
+.badge{display:none}
+/* 머리 */
+.hd{position:relative;padding-top:42px;height:109px;border-bottom:2px solid #9b5b3f}
+.brand{font-family:Georgia,"Times New Roman",serif;color:#9b5b3f;font-size:16px;letter-spacing:5.2px;font-weight:600}
+.ttl{font-size:27px;font-weight:800;letter-spacing:-.3px;margin-top:2px}
+.badge{position:absolute;right:0;top:36px;background:#c62b27;color:#fff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:3px}
+.pg{position:absolute;right:0;top:82px;font-size:10.5px;color:#6f6660}
+/* 정보 상자 */
+.info{display:flex;gap:11px;margin-top:13px}
+.info div{background:#f6f0e6;border-radius:7px;padding:9px 13px;font-size:12px;line-height:21px}
+.info b{color:#a0583a;font-weight:700;margin-right:5px}
+/* 절 머리 */
+.sh{display:flex;align-items:baseline;gap:8px;margin:20px 0 8px}
+.sh .n{display:inline-block;width:25px;height:20px;border-radius:10px;background:#9b5b3f;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:20px;transform:translateY(-2px)}
+.sh h2{font-size:17.5px;font-weight:800;letter-spacing:-.2px}
+.sh small{font-size:11px;color:#8a817a}
+/* 카드 */
+.row{display:flex;gap:15px}
+.card{position:relative;flex:1;border:1px solid #e6dccd;border-radius:8px;background:#fff}
+.card .ct{position:absolute;left:11px;top:10px;font-size:12.5px;font-weight:800;color:#9b5b3f;white-space:nowrap}
+.card .ct small{font-size:10.5px;font-weight:400;color:#8a817a;margin-left:5px}
+.card .ct .lg{font-size:10px;color:#4a3d35;font-weight:700;margin-left:10px}
+.card .ct .lg i{display:inline-block;width:13px;height:4px;border-radius:2px;vertical-align:middle;margin:0 4px 2px 0}
+.card svg{position:absolute;left:0;top:0}
+/* 표 */
+table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:7px}
+th,td{border:1px solid #e3d8c8;height:25px;text-align:center}
+.p2 .sh{margin:14px 0 7px}
+th{background:#f6f0e6;color:#9b5b3f;font-weight:800}
+th:first-child,td:first-child{text-align:left;padding-left:8px}
+/* 구성 막대 */
+.stack{display:flex;height:34px;border-radius:5px;overflow:hidden;margin:8px 0 0}
+.stack div{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12.5px}
+.memo{font-size:11px;color:#4a3d35;margin-top:7px}
+/* 기록 */
+.notes{border:1px solid #e6dccd;border-radius:8px;padding:11px 16px;font-size:11.5px;line-height:21px}
+.doc{border:1.3px dashed #b88a70;border-radius:8px;padding:13px 16px;height:126px;font-size:11.5px;display:flex;flex-direction:column;justify-content:space-between}
+.ft{position:absolute;left:46px;right:46px;bottom:28px;border-top:1px solid #d9cfc2;padding-top:10px;font-size:9.6px;line-height:15.5px;color:#6f6660}
+</style>
+</head>
+<body>
+<div class="bar" id="bar" hidden><label>리포트 회차 <select id="ses"></select></label><button type="button" class="pri" onclick="print()">인쇄 · PDF 저장</button><span style="color:#6f6660;font-size:12px">인쇄 창에서 "PDF로 저장"을 고르면 파일이 됩니다 (A4 두 쪽)</span></div>
+<div class="msg" id="msg">불러오는 중…</div>
+<div id="pages" hidden>
+
+<!-- ───────── 1쪽 ───────── -->
+<section class="page">
+  <div class="hd">
+    <div class="brand">ARDOR GYM</div>
+    <div class="ttl">체성분 · 근력 리포트</div>
+    <div class="badge">예시 · 실제 회원 자료가 아님</div>
+    <div class="pg"><span id="wk1"></span> (<span id="nth"></span>번째 측정) · 1 / 2쪽</div>
+  </div>
+
+  <div class="info">
+    <div style="width:362px"><b>회원</b><span id="who"></span><br><b>과정</b><span id="course"></span><br><b>기간</b><span id="period"></span></div>
+    <div style="flex:1"><b>측정 기기</b><span id="dev">○○○</span> (다주파 생체전기저항 방식)<br><b>측정 조건</b>매회 오전 수업 전 · 공복 2시간 이상 · 같은 기기<br><b>측정자</b>담당 트레이너 <span id="tr"></span></div>
+  </div>
+
+  <div class="sh"><span class="n">1</span><h2>체중과 체성분의 변화</h2><small>단위 kg</small></div>
+  <div class="row" style="height:187px">
+    <div class="card" id="c_wt"><div class="ct">체중</div></div>
+    <div class="card" id="c_fm"><div class="ct">체지방량 · 골격근량<span class="lg"><i style="background:#d9a441"></i>체지방량</span><span class="lg"><i style="background:#9b5b3f"></i>골격근량</span></div></div>
+  </div>
+
+  <div class="sh"><span class="n">2</span><h2>줄어든 체중의 구성</h2><small id="span2"></small></div>
+  <div class="card" style="height:103px;padding:13px 14px">
+    <div style="font-size:12px;font-weight:800">체중 <span id="dwt"></span> 중</div>
+    <div class="stack"><div id="sf" style="background:#d9a441;color:#3a2a20"></div><div id="so" style="background:#9b5b3f;color:#fff"></div></div>
+    <div class="memo" id="memo2"></div>
+  </div>
+
+  <div class="sh"><span class="n">3</span><h2>근력과 기능</h2><small>대표 측정 3종 · 병원에서 재기 어려운 항목</small></div>
+  <div class="row" style="height:177px">
+    <div class="card" id="c_chair"><div class="ct">1분 의자 일어서기<small>횟수</small></div></div>
+    <div class="card" id="c_push"><div class="ct">스미스 푸시업<small>횟수 · 첫날 정한 바 칸 고정</small></div></div>
+    <div class="card" id="c_row"><div class="ct">시티드로우<small>횟수 · 첫날 정한 무게 고정</small></div></div>
+  </div>
+
+  <div class="ft">이 리포트는 운동 지도 과정에서 측정한 기록이며 의학적 진단이나 판단이 아닙니다. 생체전기저항 방식 체성분 값은 수분 상태에 따라 달라질 수 있습니다. 해석과 치료 결정은 담당 의료진과 상의해 주세요.<br><span class="tel"></span></div>
+</section>
+
+<!-- ───────── 2쪽 ───────── -->
+<section class="page p2">
+  <div class="hd">
+    <div class="brand">ARDOR GYM</div>
+    <div class="ttl">운동 · 식사 기록 요약</div>
+    <div class="badge">예시 · 실제 회원 자료가 아님</div>
+    <div class="pg"><span id="wk2"></span> · 2 / 2쪽</div>
+  </div>
+
+  <div class="sh" style="margin-top:22px"><span class="n">4</span><h2>운동 기록</h2></div>
+  <div class="row" style="height:132px">
+    <div class="card" id="c_att"><div class="ct">수업 출석<small>예정 수업 대비</small></div></div>
+    <div class="card" id="c_car"><div class="ct">수업 중 유산소<small>회당 평균 시간</small></div></div>
+  </div>
+  <table id="t_ex"></table>
+
+  <div class="sh"><span class="n">5</span><h2>식사 기록</h2><small>회원이 앱에 누른 기록 기준 · 추정값</small></div>
+  <div class="row" style="height:132px">
+    <div class="card" id="c_log"><div class="ct">세 끼를 제때 먹은 날<small>앱이 정한 끼니 시간 안에 세 번 모두 기록</small></div></div>
+    <div class="card" id="c_pro"><div class="ct">하루 평균 단백질 섭취 추정<small>손바닥 1개 ≈ 20g</small></div></div>
+  </div>
+  <table id="t_meal"></table>
+
+  <div class="sh"><span class="n">6</span><h2>트레이너 기록</h2><small>관찰한 사실만 적습니다</small></div>
+  <div class="notes" id="notes"></div>
+
+  <div class="sh"><span class="n">7</span><h2>의료진 확인란</h2><small>진료 때 적어 주시면 수업에 반영합니다</small></div>
+  <div class="doc"><div>· 운동 강도나 종류에서 주의할 점:</div><div>· 식사에서 주의할 점:</div><div>· 다음 측정 때 더 보고 싶은 항목:</div></div>
+
+  <div class="ft">이 리포트는 운동 지도 과정에서 측정·기록한 내용이며 의학적 진단이나 판단이 아닙니다. 식사 관련 수치는 회원이 앱에 누른 기록을 바탕으로 한 추정값입니다. 회원 본인에게만 제공하며, 병원에 가져갈지는 회원이 정합니다.<br><span class="tel"></span></div>
+</section>
+
+</div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+
+
+/* ── 그리기 ── */
+const $=id=>document.getElementById(id);
+const f1=v=>(Math.round(v*10)/10).toString();
+const NS="http://www.w3.org/2000/svg";
+function svg(card){const c=$(card),w=c.clientWidth,h=c.clientHeight;const s=document.createElementNS(NS,"svg");s.setAttribute("width",w);s.setAttribute("height",h);c.appendChild(s);return [s,w,h]}
+function el(s,tag,a,txt){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;s.appendChild(e);return e}
+
+function line(card,o){
+  const [s,w,h]=svg(card);
+  const L=46,R=w-22,T=o.top||42,B=h-28;
+  const X=i=>D.x.length>1?L+(R-L)*i/(D.x.length-1):(L+R)/2, Y=v=>B-(B-T)*(v-o.min)/(o.max-o.min);
+  for(let v=o.min;v<=o.max;v+=o.step){
+    el(s,"line",{x1:L-6,x2:R,y1:Y(v),y2:Y(v),stroke:"#ebe4da","stroke-width":1});
+    el(s,"text",{x:L-14,y:Y(v)+4,"text-anchor":"end","font-size":10,fill:"#7d746d"},v);
+  }
+  D.x.forEach((t,i)=>el(s,"text",{x:X(i),y:h-9,"text-anchor":"middle","font-size":10.5,fill:"#4a3d35"},t));
+  o.series.forEach((sr,k)=>{
+    el(s,"polyline",{points:sr.v.map((v,i)=>X(i)+","+Y(v)).join(" "),fill:"none",stroke:sr.c,"stroke-width":2.2});
+    sr.v.forEach((v,i)=>{
+      el(s,"circle",{cx:X(i),cy:Y(v),r:3.3,fill:sr.c});
+      let up=true;
+      if(o.series.length>1){const other=o.series[1-k].v[i];up=v>=other}
+      el(s,"text",{x:X(i)+(i==0?8:0),y:up?Y(v)-8:Y(v)+15,"text-anchor":i==0?"start":"middle","font-size":10.5,"font-weight":800,fill:sr.lc||sr.c},f1(v));
+    });
+  });
+}
+function bars(card,vals,o){
+  const [s,w,h]=svg(card);
+  const n=vals.length,L=o.L??24,R=w-(o.R??24),base=h-(o.bot??28);
+  const step=(R-L)/n, bw=o.bw||37;
+  if(o.k==="auto")o.k=(base-52)/Math.max(1,...vals);
+  el(s,"line",{x1:L,x2:R,y1:base,y2:base,stroke:"#cfc5b8","stroke-width":1});
+  vals.forEach((v,i)=>{
+    const cx=L+step*(i+.5), bh=v*o.k;
+    const col=Array.isArray(o.c)?o.c[i]:o.c;
+    el(s,"rect",{x:cx-bw/2,y:base-bh,width:bw,height:bh,rx:2.5,fill:col});
+    el(s,"text",{x:cx,y:base-bh-7,"text-anchor":"middle","font-size":11,"font-weight":800,fill:"#2b211c"},o.lab?o.lab(v,i):v);
+    el(s,"text",{x:cx,y:h-9,"text-anchor":"middle","font-size":10.5,fill:"#4a3d35"},o.x[i]);
+  });
+}
+function table(id,head,rows,ws){
+  $(id).innerHTML="<colgroup>"+ws.map(w=>`<col style="width:${w}%">`).join("")+"</colgroup><tr>"+head.map(t=>`<th>${t}</th>`).join("")+"</tr>"+rows.map(r=>"<tr>"+r.map(t=>`<td>${t}</td>`).join("")+"</tr>").join("");
+}
+
+
+function range(v){let lo=Math.min(...v),hi=Math.max(...v);const st=hi-lo>12?8:4;lo=Math.floor((lo-1)/st)*st;hi=Math.ceil((hi+1)/st)*st;return {min:lo,max:hi,step:st}}
+function na(card){const d=document.createElement("div");d.className="na";d.textContent="출석·유산소 기록 연동 전";$(card).appendChild(d)}
+let D;
+function render(d){D=d;
+const last=D.weight.length-1;
+$("who").textContent=D.who;$("course").textContent=D.course;$("period").textContent=D.period;
+$("wk1").textContent=D.week;$("wk2").textContent=D.week;$("nth").textContent=D.weight.length;
+document.querySelectorAll(".tel").forEach(e=>e.textContent=D.tel);
+$("span2").textContent=D.x[0]+" → "+D.x[last];
+$("dev").textContent=D.device;$("tr").textContent=D.trainer;
+
+line("c_wt",Object.assign(range(D.weight),{series:[{v:D.weight,c:"#2e221c"}]}));
+line("c_fm",Object.assign(range(D.fat.concat(D.muscle)),{series:[{v:D.fat,c:"#d9a441",lc:"#c38f2c"},{v:D.muscle,c:"#9b5b3f"}]}));
+
+const dW=D.weight[last]-D.weight[0], dF=D.fat[last]-D.fat[0], dO=dW-dF, dM=D.muscle[last]-D.muscle[0];
+const share=dW?Math.max(0,Math.min(100,Math.round(dF/dW*100))):0;
+const m=v=>(v<0?"−":"+")+Math.abs(v).toFixed(1);
+if(last<1){$("dwt").textContent="—";$("sf").parentNode.style.display="none";$("memo2").textContent="두 번째 측정부터 보여요";}else{
+$("dwt").textContent=m(dW)+"kg";
+$("sf").style.width=share+"%";$("sf").textContent=`체지방 ${m(dF)}kg (${share}%)`;
+$("so").style.width=(100-share)+"%";$("so").textContent=`그 외 ${m(dO)}kg`;
+$("memo2").textContent=`"그 외"는 제지방량(근육·체수분·기타)의 변화입니다. 같은 기간 골격근량 변화: ${m(dM)}kg · 체지방률 ${D.pbf[0].toFixed(1)}% → ${D.pbf[1].toFixed(1)}%`;}
+
+const shades=["#c5a493","#a6745c","#975a3e"];
+bars("c_chair",D.chair,{k:"auto",c:shades,x:D.sx,bw:37,lab:v=>v+"회"});
+bars("c_push",D.push,{k:"auto",c:shades,x:D.sx,bw:37,lab:v=>v+"회"});
+bars("c_row",D.row,{k:"auto",c:shades,x:D.sx,bw:37,lab:v=>v+"회"});
+
+if(D.att)bars("c_att",D.att,{k:"auto",c:"#a5735a",x:D.px,bw:49,lab:(v,i)=>v+"/"+D.attMax[i]+"회"});
+else na("c_att");
+if(D.cardio)bars("c_car",D.cardio,{k:"auto",c:"#e1b35c",x:D.px,bw:49,lab:v=>"평균 "+v+"분"});
+else na("c_car");
+table("t_ex",["수업 내용",...D.px],D.ex,[26,...D.px.map(()=>74/D.px.length)]);
+
+bars("c_log",D.logDays,{k:"auto",c:"#a5735a",x:D.px,bw:49,lab:(v,i)=>v+"/"+D.dayN[i]+"일"});
+bars("c_pro",D.protein,{k:"auto",c:"#e1b35c",x:D.px,bw:49,lab:v=>v+"g"});
+table("t_meal",["항목",...D.px],D.meal,[40,...D.px.map(()=>60/D.px.length)]);
+
+$("notes").textContent="";D.notes.forEach((t,i)=>{if(i)$("notes").appendChild(document.createElement("br"));$("notes").appendChild(document.createTextNode("· "+t))});
+if(!D.notes.length)$("notes").textContent="· 기록 없음";
+}
+
+/* ── 앱 기록 → 리포트 값 (새 입력값 없이 이미 있는 기록만) ── */
+const CFG=window.ARDOR||{};
+const Q=new URLSearchParams(location.search);
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const addD=(s,n)=>{const d=new Date(s+"T00:00:00");d.setDate(d.getDate()+n);return ymd(d)};
+const diff=(a,b)=>Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5);
+const dot=s=>s.replace(/-/g,".");
+const IV=270,DAYM=1440;
+const starts=T=>T==null?[]:[T,T+IV,T+2*IV].filter(x=>x<DAYM);
+// 12회 과정 수업 내용 (확정 리포트 시안 그대로). 18회는 대표 확인 전이라 비워 둔다
+const PROGRAM={12:[["근력 운동","3동작 · 가볍게 많이","3동작 + 선택 1 · 무겁게 적게"],["유산소","편하게 → 조금 숨차게","조금 숨차게 · 구간 반복"]]};
+const COURSE={12:"12회 과정(8주) · 앞 4주 주 2회, 뒤 4주 주 1회 · 1:1",18:"18회 과정(12주) · 1:1"};
+
+async function getData(){
+  if(Q.get("s")){
+    const h={"Content-Type":"application/json",apikey:CFG.key};if(String(CFG.key).startsWith("eyJ"))h.Authorization="Bearer "+CFG.key;
+    const r=await fetch(CFG.url+"/rest/v1/rpc/s_report",{method:"POST",headers:h,body:JSON.stringify({p_share:Q.get("s")})});
+    if(!r.ok)throw new Error("공유가 끊겼거나 없는 리포트예요");
+    return r.json();
+  }
+  const sb=supabase.createClient(CFG.url,CFG.key);
+  const {data,error}=await sb.rpc("t_report",{p_id:Q.get("m")});
+  if(error)throw new Error(error.message==="NOT_ALLOWED"?"담당 회원이 아니에요":"선생님 화면에서 로그인한 뒤 열어 주세요");
+  return data;
+}
+
+function build(R,n){
+  const M=R.member,S=R.strength.filter(x=>x.s<=n).sort((a,b)=>a.s-b.s);
+  const B=R.body.map(r=>({d:r.d,w:+r.w,m:+r.m,f:+r.f,pc:+r.pc}));
+  const near=d=>{let best=null,bd=8;B.forEach(b=>{const k=Math.abs(diff(b.d,d));if(k<bd){bd=k;best=b}});return best};
+  const cut=S[S.length-1].d;                       // 이번 측정일까지의 기록
+  const L=S.map(x=>({x,b:near(x.d)})).filter(r=>r.b);
+  const until=d=>d<=cut&&d<R.today;                // 끝난 날만 센다
+  const nb=Math.max(1,Math.ceil((diff(M.start,cut)+1)/28));
+  const px=[],dayN=[],logDays=[],protein=[],miss=[],self=[];
+  for(let i=0;i<nb;i++){
+    const a=addD(M.start,28*i),z=addD(M.start,28*i+27);
+    const inB=d=>d>=a&&d<=z&&until(d);
+    let n=0;for(let d=a;d<=z;d=addD(d,1))if(until(d))n++;
+    if(i>0&&n<7)break;               // 1주도 안 된 마지막 구간은 다음 리포트로 [제안]
+    px.push(`${4*i+1}~${4*i+4}주`);
+    dayN.push(n||28);
+    const days=R.days.filter(x=>inB(x.d));
+    let ok=0,ms=0;const tot=[];
+    days.forEach(dy=>{
+      const its=R.items.filter(t=>t.d===dy.d),st=starts(dy.T);
+      const has=k=>its.some(t=>t.s===k);
+      if(st.length===3&&has(1)&&has(2)&&has(3))ok++;
+      if(st.some((_,k)=>!has(k+1)))ms++;
+      tot.push(its.reduce((s,t)=>s+ +t.p,0));
+    });
+    logDays.push(ok);miss.push(ms+"일");
+    protein.push(tot.length?Math.round(tot.reduce((a,b)=>a+b,0)/tot.length*20):0);
+    const ex=R.ex.filter(e=>inB(e.d)&&e.k!=="센터 수업").length;
+    self.push(n?`주 ${Math.round(ex/(n/7)*2)/2}회`:"—");
+  }
+  const prog=(PROGRAM[M.course]||[["근력 운동"],["유산소"]]).map(r=>[r[0],...px.map((_,i)=>r[i+1]||"—")]);
+  const wk=d=>Math.floor(diff(M.start,d)/7)+1;
+  const endPlan=M.end||addD(M.start,(M.course===18?12:8)*7);
+  return {
+    who:M.name, course:COURSE[M.course]||"", period:dot(M.start)+" ~ "+dot(endPlan), week:n+"회차",
+    x:L.map(r=>r.x.s+"회차"), weight:L.map(r=>r.b.w), fat:L.map(r=>r.b.f), muscle:L.map(r=>r.b.m),
+    pbf:[L[0]?L[0].b.pc:0,L.length?L[L.length-1].b.pc:0],
+    sx:S.map(x=>x.s+"회차"), chair:S.map(x=>x.chair??0), push:S.map(x=>x.push??0), row:S.map(x=>x.row??0),
+    px, dayN, att:null, attMax:null, cardio:null,
+    ex:[...prog,["수업 외 혼자 하는 운동",...self]],
+    logDays, protein,
+    meal:[["기록 없음 끼니가 있던 날 (먹었는지 확인 안 된 끼니)",...miss]],
+    notes:R.notes.filter(t=>t.d<=cut).map(t=>`${wk(t.d)}주차: ${t.t}`),
+    device:CFG.device||"○○○", trainer:M.teacher||"○○○",
+    tel:CFG.tel||""
+  };
+}
+
+(async()=>{
+  try{
+    const R=await getData();
+    const ses=[...new Set(R.strength.map(x=>x.s))].sort((a,b)=>a-b);
+    if(!ses.length){$("msg").textContent="근력·인바디 측정 기록이 아직 없어요. 1회차 측정 뒤에 만들어져요.";return}
+    const want=+Q.get("n")||ses[ses.length-1],n=ses.includes(want)?want:ses[ses.length-1];
+    const D=build(R,n);
+    if(!D.x.length){$("msg").textContent="측정일에 인바디 기록이 없어요. 같은 날 인바디 네 숫자를 넣어 주세요.";return}
+    $("ses").innerHTML=ses.map(s=>`<option value="${s}"${s===n?" selected":""}>${s}회차까지</option>`).join("");
+    $("ses").onchange=e=>{Q.set("n",e.target.value);location.search=Q.toString()};
+    $("msg").hidden=true;$("pages").hidden=false;$("bar").hidden=false;
+    document.title=`${D.who} — ${D.week} 리포트`;
+    render(D);
+  }catch(e){$("msg").textContent=e.message}
+})();
+</script>
+</body>
+</html>
