@@ -287,7 +287,7 @@ async function call(fn,args){const {data,error}=await sb.rpc(fn,args||{});if(err
 const IV=270,GR=45,DAYM=1440;
 const starts=T=>T==null?[]:[T,T+IV,T+2*IV].filter(s=>s<DAYM);
 const lockAt=(T,k)=>{const st=starts(T);return k<st.length?st[k]+GR:Math.min(st[k-1]+IV+GR,DAYM)};
-const STD=w=>Math.min(8,Math.ceil(w*1.5/20*2)/2);   // 요청서 3-2
+const STD=w=>Math.max(3,Math.min(8,Math.ceil(w*1.5/20*2)/2));   // 요청서 3-2
 
 /* ── 로그인 ── */
 let signup=false,needReg=false;
@@ -381,7 +381,7 @@ async function open(id){
   $("oWeek").innerHTML=rows;
   $("oAvg").textContent=rec.length?fmtP(rec.reduce((a,b)=>a+b,0)/rec.length)+"개":"아직 없음";
   $("oStd").textContent=last?fmtP(STD(last.w))+"개":"인바디 후";
-  $("oStdNote").textContent=last?`권장 = 지금 체중 ${f1(last.w)}kg × 1.5g = ${Math.round(last.w*1.5)}g ÷ 손바닥 20g (최대 8개). 평균은 최근 7일 중 기록한 ${rec.length}일 기준, 추가 끼니·음료 포함`:"인바디 체중을 넣으면 권장 개수가 계산돼요";
+  $("oStdNote").textContent=last?`권장 = 지금 체중 ${f1(last.w)}kg × 1.5g = ${Math.round(last.w*1.5)}g ÷ 손바닥 20g (최소 3개 · 최대 8개). 평균은 최근 7일 중 기록한 ${rec.length}일 기준, 추가 끼니·음료 포함`:"인바디 체중을 넣으면 권장 개수가 계산돼요";
   const mx=Math.max(...empty);
   $("oNext").textContent=!rec.length?"기록이 쌓이면 보여요":mx<=0?"지금처럼 유지":`${empty.indexOf(mx)+1}끼에 손바닥 1개`;
   $("bd").value=D.today;

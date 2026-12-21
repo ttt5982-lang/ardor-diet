@@ -354,8 +354,8 @@ const wd="일월화수목금토";
 const hand=(k,v)=>`<svg viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="hc${k}"><rect x="0" y="${32-32*v}" width="32" height="32"/></clipPath></defs><use href="#hp" fill="none" stroke="#fff" stroke-width="1.6"/><use href="#hp" fill="#FDE9A0" clip-path="url(#hc${k})"/></svg>`;
 $("pg").innerHTML=P.map((p,i)=>`<button type="button" class="blk" data-p="${i}"><b>${p[0]}</b>${p[1]}<i>손바닥 ${fmtP(p[2])}</i></button>`).join("");
 $("cg").innerHTML=C.map((c,i)=>`<button type="button" class="blk c" data-c="${i}"><b>${c[0]}</b>${c[2]||""}<i>주먹 ${fmtP(c[1])}</i></button>`).join("");
-/* 기준 손바닥 = 최근 인바디 체중 × 1.5g ÷ 20g, 반 개 올림, 최대 8 (요청서 3-2). 인바디 전에는 3개 */
-const STD=w=>Math.min(8,Math.ceil(w*1.5/20*2)/2);
+/* 기준 손바닥 = 최근 인바디 체중 × 1.5g ÷ 20g, 반 개 올림, 최소 3 · 최대 8 (요청서 3-2). 인바디 전에는 3개 */
+const STD=w=>Math.max(3,Math.min(8,Math.ceil(w*1.5/20*2)/2));
 const goal=()=>{const b=ST.body||[];return b.length?STD(+b[b.length-1].w):3};
 function drawFood(){
   const D=ST.day,its=D.items,tot=its.reduce((a,b)=>a+ +b.p,0),G=goal(),n=Math.max(Math.ceil(G),Math.ceil(tot));
