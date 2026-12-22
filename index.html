@@ -292,7 +292,7 @@ const M=[10,20,30,60];
 const INT=[["편하게","말이 편해요"],["조금 숨차게","말은 돼요"],["많이 숨차게","말하기 힘들어요"]];
 
 /* 끼니 규칙 — 판정은 서버가 한다. 화면 표시용으로 같은 계산을 쓴다 */
-const IV=270,GR=45,DAYM=1440;
+const IV=240,GR=50,DAYM=1440;
 const hm=m=>pad(Math.floor(m/60))+":"+pad(m%60);
 let ST=null,offset=0,busy=false;
 const nowM=()=>{const d=new Date();return Math.min(DAYM-1,Math.max(0,d.getHours()*60+d.getMinutes()+offset))};
@@ -368,7 +368,7 @@ function drawPush(){
   let h="";
   if(ST&&!ST.push){
     if(isIOS&&!standalone)h=`<div class="card push"><b>끼니 알림</b><p class="muted" style="margin:4px 0 0">홈 화면에 추가한 아이콘으로 열면 알림을 받을 수 있어요.</p></div>`;
-    else if(canPush&&Notification.permission==="default")h=`<div class="card push"><b>끼니 알림 받기</b><p class="muted" style="margin:4px 0 8px">첫 끼를 누르면 4시간 반 뒤, 9시간 뒤에 알려 드려요.</p><button type="button" class="btn" id="pushBtn">알림 허용</button></div>`;
+    else if(canPush&&Notification.permission==="default")h=`<div class="card push"><b>끼니 알림 받기</b><p class="muted" style="margin:4px 0 8px">첫 끼를 누르면 4시간 뒤, 8시간 뒤에 알려 드려요.</p><button type="button" class="btn" id="pushBtn">알림 허용</button></div>`;
     else if(canPush&&Notification.permission==="granted")subscribe(true);
   }
   $("pushWrap").innerHTML=h;
@@ -406,7 +406,7 @@ function drawFood(){
   const chip=(it,open)=>`<span class="chip">${esc(it.n)}${+it.p?" · 손바닥 "+fmtP(it.p):+it.g?" · 주먹 "+fmtP(it.g):""}${open?`<button type="button" data-x="${it.id}" aria-label="${esc(it.n)} 지우기">×</button>`:""}</span>`;
   const list=s=>its.filter(it=>it.s===s);
   let html="";
-  if(D.T==null)html=`<div class="slot now"><h3>1끼</h3><div class="none">첫 끼를 누르면 하루가 시작돼요. 4시간 반 뒤에 알림이 와요.</div></div>`;
+  if(D.T==null)html=`<div class="slot now"><h3>1끼</h3><div class="none">첫 끼를 누르면 하루가 시작돼요. 4시간 뒤에 알림이 와요.</div></div>`;
   st.forEach((s0,i)=>{
     const k=i+1,items=list(k),open=slotOpen(D,k,now),wait=now<s0-GR&&k>1;
     const tgt=xMode?4:(backMode&&pv)?pv:cur;
@@ -417,7 +417,7 @@ function drawFood(){
   const xi=list(4);
   if(xi.length||xMode)html+=`<div class="slot${xMode?" now":""}"><h3><span>추가 끼니${ateAt(xi)}</span><small>하루 한 번</small></h3>${xi.length?`<div class="chips">${xi.map(it=>chip(it,xMode)).join("")}</div>`:`<div class="none">위에서 블록을 누르세요</div>`}</div>`;
   $("slots").innerHTML=html;
-  /* 다음 끼니 권장 시간 = 첫 끼 + 4시간 반 간격 (알림과 같은 시각) */
+  /* 다음 끼니 권장 시간 = 첫 끼 + 4시간 간격 (알림과 같은 시각) */
   const nx=nextMeal(D,now);
   $("nxm").hidden=!nx;
   if(nx)$("nxm").innerHTML=now>=nx.t-GR?`지금 <b>${nx.k}끼</b> 먹을 시간 · 권장 <b>${hm(nx.t)}</b>`:`다음 <b>${nx.k}끼</b> 권장 시간 <b>${hm(nx.t)}</b>`;

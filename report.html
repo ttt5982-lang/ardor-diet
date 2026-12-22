@@ -233,7 +233,7 @@ const addD=(s,n)=>{const d=new Date(s+"T00:00:00");d.setDate(d.getDate()+n);retu
 const diff=(a,b)=>Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5);
 const dot=s=>s.replace(/-/g,".");
 const md=s=>{const [,m,d]=s.split("-");return (+m)+"/"+(+d)};
-const IV=270,DAYM=1440;
+const IV=240,DAYM=1440;
 const starts=T=>T==null?[]:[T,T+IV,T+2*IV].filter(x=>x<DAYM);
 // 12회 과정 수업 내용 (확정 리포트 시안 그대로). 18회는 대표 확인 전이라 비워 둔다
 const PROGRAM={12:[["근력 운동","3동작 · 가볍게 많이","3동작 + 선택 1 · 무겁게 적게"],["유산소","편하게 → 조금 숨차게","조금 숨차게 · 구간 반복"]]};
